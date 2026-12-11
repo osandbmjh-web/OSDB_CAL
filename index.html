@@ -43,6 +43,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .wrap{max-width:720px;margin:0 auto;padding:0 14px 40px}
 .hid{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.row2{display:flex;gap:10px;margin:0 0 12px}.row2 button{flex:1 1 0;min-width:0;min-height:64px;font-size:18px;line-height:1.25;padding:6px 8px;white-space:normal;word-break:keep-all}.row2 button.hid{display:none}.row2 .pri{background:var(--blue);color:#fff;border:0}.row2 .okb{background:var(--ink,#1f2937);color:#fff;border:0}
+.subb{background:#0f7a55;color:#fff;min-height:64px;font-size:21px;width:100%;margin:0 0 10px}
+.sbd p.t{font-size:21px;margin:0 0 10px}
+.sbd .inf{font-size:17px;font-weight:500;line-height:1.6;background:#f3f5f8;border-radius:12px;padding:10px 12px;margin:0 0 12px;white-space:normal}
+.sbd label{display:block;font-size:17px;font-weight:700;margin:0 0 6px}
+.sbd input{display:block;width:100%;box-sizing:border-box;font-size:26px;letter-spacing:6px;text-align:center;padding:10px;border:2px solid #c9d1db;border-radius:12px;margin-top:6px}
+.sbd .msg{font-size:17px;font-weight:700;min-height:0;margin:8px 0 12px}
+.sbd .msg.ok{color:#0f7a55}.sbd .msg.err{color:#c62828}
+.sbd .bb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sbd .bb button{min-height:58px;font-size:19px;border-radius:14px;border:0;font-weight:700}
+.sbd .bb .go{background:#0f7a55;color:#fff}.sbd .bb .no{background:#e8ecf1;color:#222}
 </style>
 </head>
 <body>
@@ -122,8 +133,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .acts .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style>
 <div class=&quot;acts&quot;>
-  <button class=&quot;pri&quot; id=&quot;bImg&quot;>일정표 이미지 만들기 · 보내기</button>
   <button id=&quot;bSign&quot;>보호자 서명 받기</button>
+  <button class=&quot;subb&quot; id=&quot;bSub&quot; style=&quot;margin:0&quot;>사무실로 제출하기</button>
+  <button class=&quot;pri&quot; id=&quot;bImg&quot;>일정표 이미지 만들기 · 보내기</button>
   <button class=&quot;danger&quot; id=&quot;mClear&quot;>이번 달 일정 모두 지우기</button>
 </div>
 
@@ -258,7 +270,8 @@ details[open] summary::after{content:&quot;접기 ▴&quot;}
 <div class=&quot;sheet hid&quot; id=&quot;imgS&quot; role=&quot;dialog&quot; aria-modal=&quot;true&quot;>
   <div class=&quot;bar0&quot;><button id=&quot;imgBack&quot;>◀</button><b>일정표 이미지</b><span style=&quot;width:56px&quot;></span></div>
   <div class=&quot;body&quot;>
-    <div class=&quot;btns&quot; style=&quot;margin:0 0 12px&quot;>
+    <button class=&quot;subb&quot; id=&quot;iSub&quot;>사무실로 제출하기</button>
+    <div class=&quot;row2&quot;>
       <button class=&quot;pri&quot; id=&quot;iShare&quot;>카톡·문자·메일로 보내기</button>
       <button class=&quot;okb&quot; id=&quot;iSave&quot;>사진으로 저장하기</button>
     </div>
@@ -561,6 +574,51 @@ $('bImg').onclick=async()=>{toast('이미지를 만드는 중이에요…');blob
   let can=false;try{can=!!(navigator.canShare&amp;&amp;navigator.canShare({files:[new File([blob],fname(),{type:'image/png'})]}))}catch(e){}
   $('iShare').classList.toggle('hid',!can);showSheet('imgS');$('imgS').scrollTop=0;document.querySelectorAll('.toast').forEach(x=>x.remove())};
 $('imgBack').onclick=()=>hideSheet('imgS');
+const SUBMIT_URL='https://script.google.com/macros/s/AKfycbzmPwgdPSdjz21ojHzZiX4GH5Vh5HRYJ4DGmZwD71ZDYyEpjij4JGYzUVUSOKgdu1YR/exec',ORG_CODE='123456';
+function toB64(b){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)})}
+function submitOffice(type,label){
+  const p=P(),user=(p.name||'').trim(),worker=(p.worker||'').trim(),staff=(p.staff||'').trim();
+  if(!user||!worker){toast('이용자 이름과 선생님 이름을 먼저 넣어 주세요 (&quot;이용자 정보&quot;)');return}
+  let no='';try{no=localStorage.getItem('osan-teacher-no')||''}catch(e){}
+  const d=document.createElement('div');d.className='dlg sbd';
+  d.innerHTML=`<div><p class=&quot;t&quot;>사무실로 제출할까요?</p>
+<p class=&quot;inf&quot;>${esc(label)}<br>이용자: <b>${esc(user)}</b><br>선생님: <b>${esc(worker)}</b>${staff?'<br>전담인력: '+esc(staff):''}</p>
+<label>선생님 번호 (휴대폰 번호 뒤 4자리)<input class=&quot;no4&quot; inputmode=&quot;numeric&quot; maxlength=&quot;4&quot; autocomplete=&quot;off&quot; value=&quot;${esc(no)}&quot;></label>
+<p class=&quot;msg&quot;></p>
+<span class=&quot;bb&quot;><button class=&quot;no&quot;>취소</button><button class=&quot;go&quot;>제출하기</button></span></div>`;
+  document.body.append(d);
+  const inp=d.querySelector('.no4'),msg=d.querySelector('.msg'),go=d.querySelector('.go'),cn=d.querySelector('.no');
+  const say=(t,c)=>{msg.textContent=t;msg.className='msg '+(c||'')};
+  inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,4)};
+  cn.onclick=()=>d.remove();
+  let busy=false,done=false;
+  go.onclick=async()=>{
+    if(done){d.remove();return}
+    if(busy)return;
+    const n=inp.value.replace(/\D/g,'');
+    if(n.length!==4){say('휴대폰 번호 뒤 4자리를 넣어 주세요','err');inp.focus();return}
+    if(navigator.onLine===false){say('인터넷이 연결되지 않았어요. 와이파이나 데이터를 켜고 다시 눌러 주세요','err');return}
+    try{localStorage.setItem('osan-teacher-no',n)}catch(e){}
+    busy=true;go.textContent='보내는 중…';cn.disabled=true;say('잠시만 기다려 주세요 (10초 정도 걸려요)');
+    try{
+      const image=await toB64(blob);
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),90000);
+      const r=await fetch(SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({code:ORG_CODE,no:n,worker,user,staff,type,ym:Y+'-'+pad(M),image}),signal:ac.signal});
+      clearTimeout(tm);
+      const j=await r.json();
+      if(j.ok){done=true;say((j.again?'다시 제출됐어요. 이전에 낸 것도 사무실에 함께 보관돼요.':'사무실로 제출됐어요!')+'\n('+j.time+' 접수)','ok');go.textContent='확인';cn.style.display='none';d.querySelector('.bb').style.gridTemplateColumns='1fr'}
+      else{say((j.msg||'제출되지 않았어요')+'\n사무실(031-375-3367)에 알려 주세요','err');go.textContent='다시 제출하기'}
+    }catch(e){say('제출되지 않았어요. 인터넷 연결을 확인하고 다시 눌러 주세요.\n계속 안 되면 카톡으로 보내 주세요.','err');go.textContent='다시 제출하기'}
+    busy=false;cn.disabled=false};
+}
+$('bSub').onclick=async()=>{const p=P(),r=rec();
+  if(!(p.name||'').trim()||!(p.worker||'').trim()){toast('이용자 이름과 선생님 이름을 먼저 넣어 주세요');$('dInfo').open=true;$('dInfo').scrollIntoView({behavior:'smooth'});return}
+  if(!Object.keys(r.days||{}).length){toast('이번 달 일정이 아직 없어요');return}
+  if(!r.sign){toast('보호자 서명을 먼저 받아 주세요');$('bSign').click();return}
+  toast('제출할 일정표를 만드는 중이에요…');blob=await makeImage();document.querySelectorAll('.toast').forEach(x=>x.remove());
+  if(!blob){toast('일정표를 만들지 못했어요');return}
+  submitOffice('일정표',`${Y}년 ${M}월 급여제공 일정표`)};
+$('iSub').onclick=()=>submitOffice('일정표',`${Y}년 ${M}월 급여제공 일정표`);
 $('iShare').onclick=async()=>{try{await navigator.share({files:[new File([blob],fname(),{type:'image/png'})],title:'급여제공 일정표',text:`${Y}년 ${M}월 급여제공 일정표 (${P().name})`})}catch(e){if(e.name!=='AbortError')toast('보내기가 안 돼요. 사진으로 저장해서 보내 주세요.')}};
 $('iSave').onclick=async()=>{
   if(dl){try{await dl.save({filename:fname(),data:blob});return}catch(e){}}
@@ -598,6 +656,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .wrap{max-width:720px;margin:0 auto;padding:0 14px 40px}
 .hid{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.row2{display:flex;gap:10px;margin:0 0 12px}.row2 button{flex:1 1 0;min-width:0;min-height:64px;font-size:18px;line-height:1.25;padding:6px 8px;white-space:normal;word-break:keep-all}.row2 button.hid{display:none}.row2 .pri{background:var(--blue);color:#fff;border:0}.row2 .okb{background:var(--ink,#1f2937);color:#fff;border:0}
+.subb{background:#0f7a55;color:#fff;min-height:64px;font-size:21px;width:100%;margin:0 0 10px}
+.sbd p.t{font-size:21px;margin:0 0 10px}
+.sbd .inf{font-size:17px;font-weight:500;line-height:1.6;background:#f3f5f8;border-radius:12px;padding:10px 12px;margin:0 0 12px;white-space:normal}
+.sbd label{display:block;font-size:17px;font-weight:700;margin:0 0 6px}
+.sbd input{display:block;width:100%;box-sizing:border-box;font-size:26px;letter-spacing:6px;text-align:center;padding:10px;border:2px solid #c9d1db;border-radius:12px;margin-top:6px}
+.sbd .msg{font-size:17px;font-weight:700;min-height:0;margin:8px 0 12px}
+.sbd .msg.ok{color:#0f7a55}.sbd .msg.err{color:#c62828}
+.sbd .bb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sbd .bb button{min-height:58px;font-size:19px;border-radius:14px;border:0;font-weight:700}
+.sbd .bb .go{background:#0f7a55;color:#fff}.sbd .bb .no{background:#e8ecf1;color:#222}
 </style>
 </head>
 <body>
@@ -665,6 +734,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .acts .danger,.danger{background:#fde8e8;color:var(--red)}
 </style>
 <div class=&quot;acts&quot;>
+  <button class=&quot;subb&quot; id=&quot;bSub&quot; style=&quot;margin:0&quot;>사무실로 제출하기</button>
   <button class=&quot;pri&quot; id=&quot;bImg&quot;>주간 업무보고 이미지 만들기 · 보내기</button>
   <button class=&quot;danger&quot; id=&quot;mClear&quot;>이번 달 기록 모두 지우기</button>
 </div>
@@ -789,8 +859,11 @@ details[open] summary::after{content:&quot;접기 ▴&quot;}
 <div class=&quot;sheet hid&quot; id=&quot;imgS&quot; role=&quot;dialog&quot; aria-modal=&quot;true&quot;>
   <div class=&quot;bar0&quot;><button id=&quot;imgBack&quot;>◀</button><b>주간 업무보고 이미지</b><span style=&quot;width:56px&quot;></span></div>
   <div class=&quot;body&quot;>
-    <button class=&quot;mic&quot; id=&quot;iShare&quot;>카톡·문자로 보내기</button>
-    <button class=&quot;okb&quot; id=&quot;iSave&quot;>사진으로 저장하기</button>
+    <button class=&quot;subb&quot; id=&quot;iSub&quot;>사무실로 제출하기</button>
+    <div class=&quot;row2&quot;>
+      <button class=&quot;pri&quot; id=&quot;iShare&quot;>카톡·문자·메일로 보내기</button>
+      <button class=&quot;okb&quot; id=&quot;iSave&quot;>사진으로 저장하기</button>
+    </div>
     <p class=&quot;note2&quot;>버튼이 안 되면 아래 그림을 손가락으로 <b>꾹</b> 눌러 &quot;이미지 저장&quot;을 누르세요.</p>
     <div class=&quot;prev&quot;><img id=&quot;iImg&quot; alt=&quot;주간 업무보고 이미지&quot;></div>
   </div>
@@ -1024,6 +1097,50 @@ $('bImg').onclick=async()=>{toast('이미지를 만드는 중이에요…');blob
   $('iImg').src=URL.createObjectURL(blob);let can=false;try{can=!!(navigator.canShare&amp;&amp;navigator.canShare({files:[new File([blob],fname(),{type:'image/png'})]}))}catch(e){}
   $('iShare').classList.toggle('hid',!can);showSheet('imgS');$('imgS').scrollTop=0;document.querySelectorAll('.toast').forEach(x=>x.remove())};
 $('imgBack').onclick=()=>hideSheet('imgS');
+const SUBMIT_URL='https://script.google.com/macros/s/AKfycbzmPwgdPSdjz21ojHzZiX4GH5Vh5HRYJ4DGmZwD71ZDYyEpjij4JGYzUVUSOKgdu1YR/exec',ORG_CODE='123456';
+function toB64(b){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)})}
+function submitOffice(type,label){
+  const p=P(),user=(p.name||'').trim(),worker=(p.worker||'').trim(),staff=(p.staff||'').trim();
+  if(!user||!worker){toast('이용자 이름과 선생님 이름을 먼저 넣어 주세요 (&quot;이용자 정보&quot;)');return}
+  let no='';try{no=localStorage.getItem('osan-teacher-no')||''}catch(e){}
+  const d=document.createElement('div');d.className='dlg sbd';
+  d.innerHTML=`<div><p class=&quot;t&quot;>사무실로 제출할까요?</p>
+<p class=&quot;inf&quot;>${esc(label)}<br>이용자: <b>${esc(user)}</b><br>선생님: <b>${esc(worker)}</b>${staff?'<br>전담인력: '+esc(staff):''}</p>
+<label>선생님 번호 (휴대폰 번호 뒤 4자리)<input class=&quot;no4&quot; inputmode=&quot;numeric&quot; maxlength=&quot;4&quot; autocomplete=&quot;off&quot; value=&quot;${esc(no)}&quot;></label>
+<p class=&quot;msg&quot;></p>
+<span class=&quot;bb&quot;><button class=&quot;no&quot;>취소</button><button class=&quot;go&quot;>제출하기</button></span></div>`;
+  document.body.append(d);
+  const inp=d.querySelector('.no4'),msg=d.querySelector('.msg'),go=d.querySelector('.go'),cn=d.querySelector('.no');
+  const say=(t,c)=>{msg.textContent=t;msg.className='msg '+(c||'')};
+  inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,4)};
+  cn.onclick=()=>d.remove();
+  let busy=false,done=false;
+  go.onclick=async()=>{
+    if(done){d.remove();return}
+    if(busy)return;
+    const n=inp.value.replace(/\D/g,'');
+    if(n.length!==4){say('휴대폰 번호 뒤 4자리를 넣어 주세요','err');inp.focus();return}
+    if(navigator.onLine===false){say('인터넷이 연결되지 않았어요. 와이파이나 데이터를 켜고 다시 눌러 주세요','err');return}
+    try{localStorage.setItem('osan-teacher-no',n)}catch(e){}
+    busy=true;go.textContent='보내는 중…';cn.disabled=true;say('잠시만 기다려 주세요 (10초 정도 걸려요)');
+    try{
+      const image=await toB64(blob);
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),90000);
+      const r=await fetch(SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({code:ORG_CODE,no:n,worker,user,staff,type,ym:Y+'-'+pad(M),image}),signal:ac.signal});
+      clearTimeout(tm);
+      const j=await r.json();
+      if(j.ok){done=true;say((j.again?'다시 제출됐어요. 이전에 낸 것도 사무실에 함께 보관돼요.':'사무실로 제출됐어요!')+'\n('+j.time+' 접수)','ok');go.textContent='확인';cn.style.display='none';d.querySelector('.bb').style.gridTemplateColumns='1fr'}
+      else{say((j.msg||'제출되지 않았어요')+'\n사무실(031-375-3367)에 알려 주세요','err');go.textContent='다시 제출하기'}
+    }catch(e){say('제출되지 않았어요. 인터넷 연결을 확인하고 다시 눌러 주세요.\n계속 안 되면 카톡으로 보내 주세요.','err');go.textContent='다시 제출하기'}
+    busy=false;cn.disabled=false};
+}
+$('bSub').onclick=async()=>{const p=P(),r=rec();
+  if(!(p.name||'').trim()||!(p.worker||'').trim()){toast('이용자 이름과 선생님 이름을 먼저 넣어 주세요');$('dInfo').open=true;$('dInfo').scrollIntoView({behavior:'smooth'});return}
+  if(!Object.keys(r.days||{}).some(d=>String((r.days[d]&amp;&amp;r.days[d].t)||'').trim())){toast('이번 달 기록이 아직 없어요');return}
+  toast('제출할 업무보고를 만드는 중이에요…');blob=await makeImage();document.querySelectorAll('.toast').forEach(x=>x.remove());
+  if(!blob){toast('업무보고를 만들지 못했어요');return}
+  submitOffice('업무보고',`${Y}년 ${M}월 주간 업무보고`)};
+$('iSub').onclick=()=>submitOffice('업무보고',`${Y}년 ${M}월 주간 업무보고`);
 $('iShare').onclick=async()=>{try{await navigator.share({files:[new File([blob],fname(),{type:'image/png'})],title:'주간 업무보고',text:`${Y}년 ${M}월 주간 업무보고 (${P().name})`})}catch(e){if(e.name!=='AbortError')toast('보내기가 안 돼요. 사진으로 저장해서 보내 주세요.')}};
 $('iSave').onclick=async()=>{if(dl){try{await dl.save({filename:fname(),data:blob});return}catch(e){}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname();document.body.append(a);a.click();a.remove();toast('저장했어요 (다운로드 폴더/사진첩 확인)')}catch(e){toast('그림을 꾹 눌러 저장해 주세요')}};
