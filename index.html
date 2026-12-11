@@ -574,7 +574,7 @@ $('bImg').onclick=async()=>{toast('이미지를 만드는 중이에요…');blob
   let can=false;try{can=!!(navigator.canShare&amp;&amp;navigator.canShare({files:[new File([blob],fname(),{type:'image/png'})]}))}catch(e){}
   $('iShare').classList.toggle('hid',!can);showSheet('imgS');$('imgS').scrollTop=0;document.querySelectorAll('.toast').forEach(x=>x.remove())};
 $('imgBack').onclick=()=>hideSheet('imgS');
-const SUBMIT_URL='https://script.google.com/macros/s/AKfycbzmPwgdPSdjz21ojHzZiX4GH5Vh5HRYJ4DGmZwD71ZDYyEpjij4JGYzUVUSOKgdu1YR/exec',ORG_CODE='123456';
+const SUBMIT_URL='https://script.google.com/macros/s/AKfycbycE1KdEn-IpXMfln1XT5RhD6TOUAWrjgK1X-US0MvCgnTtA3fxB-BYdHNPALi9D57Z/exec',ORG_CODE='123456';
 function toB64(b){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)})}
 function submitOffice(type,label){
   const p=P(),user=(p.name||'').trim(),worker=(p.worker||'').trim(),staff=(p.staff||'').trim();
@@ -1097,7 +1097,7 @@ $('bImg').onclick=async()=>{toast('이미지를 만드는 중이에요…');blob
   $('iImg').src=URL.createObjectURL(blob);let can=false;try{can=!!(navigator.canShare&amp;&amp;navigator.canShare({files:[new File([blob],fname(),{type:'image/png'})]}))}catch(e){}
   $('iShare').classList.toggle('hid',!can);showSheet('imgS');$('imgS').scrollTop=0;document.querySelectorAll('.toast').forEach(x=>x.remove())};
 $('imgBack').onclick=()=>hideSheet('imgS');
-const SUBMIT_URL='https://script.google.com/macros/s/AKfycbzmPwgdPSdjz21ojHzZiX4GH5Vh5HRYJ4DGmZwD71ZDYyEpjij4JGYzUVUSOKgdu1YR/exec',ORG_CODE='123456';
+const SUBMIT_URL='https://script.google.com/macros/s/AKfycbycE1KdEn-IpXMfln1XT5RhD6TOUAWrjgK1X-US0MvCgnTtA3fxB-BYdHNPALi9D57Z/exec',ORG_CODE='123456';
 function toB64(b){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)})}
 function submitOffice(type,label){
   const p=P(),user=(p.name||'').trim(),worker=(p.worker||'').trim(),staff=(p.staff||'').trim();
