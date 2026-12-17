@@ -717,7 +717,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </style>
 <p id=&quot;noSave&quot; class=&quot;hid&quot; style=&quot;margin:12px 0 0;background:#fde8e8;color:#b3261e;border-radius:12px;padding:12px;font-weight:700;font-size:17px&quot;>주의 : 지금 이 화면에서는 기록이 저장되지 않아요. 휴대폰의 Chrome(크롬)으로 열어 주세요.</p>
 <div class=&quot;cal&quot; id=&quot;cal&quot;></div>
-<p class=&quot;calhint&quot;>날짜를 누르면 그날 있었던 일을 적거나 말로 입력할 수 있어요. 기록한 날은 보고서 근무일에 자동으로 체크돼요. <b style=&quot;color:var(--grn)&quot;>적은 내용은 자동으로 저장돼서 앱을 닫았다 열어도 그대로 있어요.</b></p>
+<p class=&quot;calhint&quot;>날짜를 누르면 그날 있었던 일을 적거나 말로 입력할 수 있어요. 기록한 날은 보고서 근무일에 자동으로 체크되고, 아래 주별 칸에서 요일을 눌러 근무일을 직접 체크하거나 뺄 수 있어요. <b style=&quot;color:var(--grn)&quot;>적은 내용은 자동으로 저장돼서 앱을 닫았다 열어도 그대로 있어요.</b></p>
 
 <style>
 .wkl{margin:18px 0;display:grid;gap:10px}
@@ -725,7 +725,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .wkb{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .wkb .hd{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800}
 .wkb .hd span{font-weight:500;color:var(--mut);font-size:15px}
-.wkb .days{font-size:15px;color:var(--grn);font-weight:700;margin:2px 0 6px}
+.wkb .days{font-size:15px;color:var(--grn);font-weight:700;margin:4px 0 6px}
+.wkb .days small{font-weight:500;color:var(--mut);font-size:14px}
+.wdb{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:0 0 10px}
+.wdk{min-height:54px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:18px;font-weight:800;color:var(--grn);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px;line-height:1.1}
+.wdk span{font-size:16px;font-weight:700;color:#222}
+.wdk.su span{color:#d93025}
+.wdk.on{background:#e6f4ec;border-color:var(--grn)}
+.wdk:disabled{opacity:.3}
 .wkb .bd{font-size:16px;white-space:pre-wrap;word-break:break-all}
 .wkb .bd.empty{color:var(--mut)}
 .wkb .st{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;font-size:15px;white-space:pre-wrap;word-break:break-all}
@@ -914,7 +921,10 @@ const dayT=d=>((rec().days[d]||{}).t||'').trim();
 function setDay(d,t){const r=rec();if(t.trim())r.days[d]={t};else delete r.days[d];save()}
 function weeks(){const f=dow(1),n=dim(Y,M),W=[];let cur=[];for(let i=0;i<f;i++)cur.push(0);for(let d=1;d<=n;d++){cur.push(d);if(cur.length===7){W.push(cur);cur=[]}}if(cur.length){while(cur.length<7)cur.push(0);W.push(cur)}return W}
 function weekText(w){return w.filter(d=>d&amp;&amp;dayT(d)).map(d=>`${M}/${d} ${dayT(d)}`).join('\n')}
-function weekWork(w){const s=new Set();w.forEach(d=>{if(d&amp;&amp;dayT(d))s.add(dow(d))});return s}
+/* 근무일: 기록한 날은 자동 체크 + 주별 칸에서 요일을 눌러 직접 고침 (rec().wd 에 'i-k':true/false 저장) */
+function weekAuto(w){const s=new Set();w.forEach(d=>{if(d&amp;&amp;dayT(d))s.add(dow(d))});return s}
+function weekWork(w,i){const s=weekAuto(w);if(i==null)i=weeks().findIndex(x=>x.join()===w.join());const o=(rec().wd)||{};
+  for(let k=0;k<7;k++){const v=o[i+'-'+k];if(v===true&amp;&amp;w[k])s.add(k);else if(v===false)s.delete(k)}return s}
 const sDayT=d=>((rec().sdays[d])||'').trim();
 const staffT=i=>{const w=weeks()[i]||[];return w.filter(d=>d&amp;&amp;sDayT(d)).map(d=>`${M}/${d} ${sDayT(d)}`).join('\n')};
 /* 급여제공 일정표 앱에 입력한 근무시간 (같은 휴대폰·같은 저장공간일 때) */
@@ -940,8 +950,8 @@ function renderCal(){
   $('cal').innerHTML=h;
 }
 function renderWeeks(){
-  $('wkl').innerHTML=weeks().map((w,i)=>{const ds=w.filter(Boolean),wk=weekWork(w),t=weekText(w),st=staffT(i);
-    return `<div class=&quot;wkb&quot;><div class=&quot;hd&quot;>${i+1}주 <span>${M}/${ds[0]} ~ ${M}/${ds[ds.length-1]}</span></div><div class=&quot;days&quot;>근무일 체크 : ${wk.size?[...wk].sort().map(x=>WD[x]).join(' '):'없음'}</div><div class=&quot;bd${t?'':' empty'}&quot;>${t?esc(t):'기록 없음'}</div>${st?`<div class=&quot;st&quot;><b>전담인력 지시사항</b>${esc(st)}</div>`:''}<button class=&quot;stb&quot; data-w=&quot;${i}&quot;>전담인력 지시사항 ${st?'추가·고치기':'추가하기'}</button></div>`}).join('');
+  $('wkl').innerHTML=weeks().map((w,i)=>{const ds=w.filter(Boolean),wk=weekWork(w,i),t=weekText(w),st=staffT(i);
+    return `<div class=&quot;wkb&quot;><div class=&quot;hd&quot;>${i+1}주 <span>${M}/${ds[0]} ~ ${M}/${ds[ds.length-1]}</span></div><div class=&quot;days&quot;>근무일 체크 <small>(요일을 눌러 고쳐요)</small></div><div class=&quot;wdb&quot;>${WD.map((d,k)=>`<button class=&quot;wdk${wk.has(k)?' on':''}${k===0?' su':''}&quot; data-w=&quot;${i}&quot; data-k=&quot;${k}&quot;${w[k]?'':' disabled'} aria-pressed=&quot;${wk.has(k)}&quot; aria-label=&quot;${i+1}주 ${d}요일 근무&quot;>${wk.has(k)?'✓':''}<span>${d}</span></button>`).join('')}</div><div class=&quot;bd${t?'':' empty'}&quot;>${t?esc(t):'기록 없음'}</div>${st?`<div class=&quot;st&quot;><b>전담인력 지시사항</b>${esc(st)}</div>`:''}<button class=&quot;stb&quot; data-w=&quot;${i}&quot;>전담인력 지시사항 ${st?'추가·고치기':'추가하기'}</button></div>`}).join('');
 }
 function renderInfo(){const p=P();const x=sch();$('pImp').classList.toggle('hid',SHARED||!(x&amp;&amp;x.profiles&amp;&amp;x.profiles.some(q=>(q.name||'').trim()&amp;&amp;!S.profiles.some(z=>(z.name||'').trim()===(q.name||'').trim()))));$('fName').value=p.name;$('fWorker').value=p.worker;$('fStaff').value=p.staff;$('sNotice').value=S.notice}
 function all(){renderTop();renderCal();renderWeeks();renderInfo()}
@@ -964,7 +974,9 @@ $('pDel').onclick=()=>ask(`&quot;${P().name||'이름 없음'}&quot; 이용자와
 $('mClear').onclick=()=>{const r=rec(),n=Object.keys(r.days).length+Object.keys(r.sdays).length;if(!n){toast(`${M}월에는 지울 기록이 없어요`);return}
   ask(`${Y}년 ${M}월 기록을 모두 지울까요?\n지우면 되돌릴 수 없어요.`,()=>{r.days={};r.sdays={};save();all();toast(`${M}월 기록을 모두 지웠어요`)})};
 $('cal').onclick=e=>{const b=e.target.closest('.d');if(b)openDay(+b.dataset.d)};
-$('wkl').onclick=e=>{const b=e.target.closest('.stb');if(b)openStaff(+b.dataset.w)};
+$('wkl').onclick=e=>{const k=e.target.closest('.wdk');if(k&amp;&amp;!k.disabled){const i=+k.dataset.w,j=+k.dataset.k,w=weeks()[i],r=rec();r.wd=r.wd||{};
+    const now=weekWork(w,i).has(j),want=!now,auto=weekAuto(w).has(j);if(want===auto)delete r.wd[i+'-'+j];else r.wd[i+'-'+j]=want;save();renderWeeks();return}
+  const b=e.target.closest('.stb');if(b)openStaff(+b.dataset.w)};
 
 /* ---------- 뒤로가기 ---------- */
 const SH=[];let skipPop=0;
@@ -1084,7 +1096,7 @@ async function makeImage(){
     txt('근무일',(c1+c2)/2,y0+rW/2,20,400,'center');
     ['<활동지원사>','이용자 건강,','일정 변경 등','특이사항 보고'].forEach((t,k)=>txt(t,(c1+c2)/2,y0+rW+rA/2+(k-1.5)*25,k?18:20,k?400:700,'center'));
     ['<전담인력>','전달 및','지시사항'].forEach((t,k)=>txt(t,(c1+c2)/2,y0+rW+rA+rM/2+(k-1)*22,k?17:19,k?400:700,'center'));
-    const wk=weekWork(w),sp=(R-c2-20)/7;
+    const wk=weekWork(w,i),sp=(R-c2-20)/7;
     WD.forEach((d,k)=>{const x=c2+20+sp*k;g.lineWidth=1.5;g.strokeRect(x,y0+rW/2-11,22,22);
       if(wk.has(k)){g.lineWidth=3;g.beginPath();g.moveTo(x+4,y0+rW/2);g.lineTo(x+10,y0+rW/2+7);g.lineTo(x+20,y0+rW/2-9);g.stroke()}
       txt(d,x+30,y0+rW/2,20,400)});
@@ -1150,7 +1162,7 @@ function submitOffice(type,label){
 }
 $('bSub').onclick=async()=>{const p=P(),r=rec();
   if(!(p.name||'').trim()||!(p.worker||'').trim()){toast('이용자 이름과 선생님 이름을 먼저 넣어 주세요');$('dInfo').open=true;$('dInfo').scrollIntoView({behavior:'smooth'});return}
-  if(!Object.keys(r.days||{}).some(d=>String((r.days[d]&amp;&amp;r.days[d].t)||'').trim())){toast('이번 달 기록이 아직 없어요');return}
+  if(!Object.keys(r.days||{}).some(d=>String((r.days[d]&amp;&amp;r.days[d].t)||'').trim())&amp;&amp;!weeks().some((w,i)=>weekWork(w,i).size)){toast('이번 달 기록이나 근무일 체크가 아직 없어요');return}
   toast('제출할 업무보고를 만드는 중이에요…');blob=await makeImage();document.querySelectorAll('.toast').forEach(x=>x.remove());
   if(!blob){toast('업무보고를 만들지 못했어요');return}
   submitOffice('업무보고',`${Y}년 ${M}월 주간 업무보고`)};
